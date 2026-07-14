@@ -1,0 +1,36 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+@import "tailwindcss";
+@source "../../../../packages/ui/src";
+@source "../../../src";
+
+/* Light defaults — ThemeProvider JS overrides all these at runtime */
+:root {
+  --color-bg:            #F5F7FA;
+  --color-surface:       #FFFFFF;
+  --color-border:        #E2E8F0;
+  --color-fg:            #1A2335;
+  --color-muted:         #64748B;
+  --color-brand:         #FFFFFF;
+  --color-sidebar-fg:    #1A2335;
+  --color-sidebar-muted: #64748B;
+  --color-accent:        #02A882;
+  --color-accent-fg:     #ffffff;
+  --color-hover:         rgba(0, 0, 0, 0.05);
+  --font-family:         'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 15px; }
+
+body {
+  background:  var(--color-bg);
+  color:       var(--color-fg);
+  font-family: var(--font-family);
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 9999px; }

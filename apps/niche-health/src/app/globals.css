@@ -1,0 +1,36 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+@import "tailwindcss";
+@source "../../../../packages/ui/src";
+@source "../../../src";
+
+/* Health niche — sky-blue medical palette */
+:root {
+  --color-bg:            #F0F9FF;
+  --color-surface:       #FFFFFF;
+  --color-border:        #BAE6FD;
+  --color-fg:            #0F172A;
+  --color-muted:         #64748B;
+  --color-brand:         #0C1E3C;
+  --color-sidebar-fg:    #E0F2FE;
+  --color-sidebar-muted: #7BAEC8;
+  --color-accent:        #0EA5E9;
+  --color-accent-fg:     #ffffff;
+  --color-hover:         rgba(14, 165, 233, 0.06);
+  --font-family:         'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 15px; }
+
+body {
+  background:  var(--color-bg);
+  color:       var(--color-fg);
+  font-family: var(--font-family);
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 9999px; }

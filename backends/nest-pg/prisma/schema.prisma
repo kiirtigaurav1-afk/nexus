@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Multi-tenancy ───────────────────────────────────────────────────────────
+
+model Tenant {
+  id           String   @id @default(cuid())
+  name         String
+  nicheId      String
+  slug         String   @unique
+  logoUrl      String?
+  primaryColor String?
+  accentColor  String?
+  themeJson    Json?    // full NexusTheme override stored as JSON
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users User[]
+  roles Role[]
+}
+
+// ─── RBAC ────────────────────────────────────────────────────────────────────
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String
+  displayName String
+  nicheId     String
+  tenantId    String?
+  permissions Permission[]
+  users       UserRole[]
+  tenant      Tenant?      @relation(fields: [tenantId], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@unique([name, nicheId, tenantId])
+}
+
+model Permission {
+  id       String @id @default(cuid())
+  resource String
+  action   String // "create" | "read" | "update" | "delete" | "manage"
+  roles    Role[]
+
+  @@unique([resource, action])
+}
+
+model UserRole {
+  id     String @id @default(cuid())
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  tenantId     String?
+  nicheId      String     @default("default")
+  isSuperAdmin Boolean    @default(false)
+  isActive     Boolean    @default(true)
+  avatarUrl    String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  lastLoginAt  DateTime?
+
+  tenant       Tenant?    @relation(fields: [tenantId], references: [id])
+  userRoles    UserRole[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─── Fintech (example niche model) ─────────────────────────────────────────
+
+model FintechLoan {
+  id              String   @id @default(cuid())
+  tenantId        String
+  borrowerUserId  String
+  brokerUserId    String?
+  amount          Float
+  purpose         String
+  status          String   @default("PENDING")
+  interestRate    Float?
+  termMonths      Int?
+  approvedAt      DateTime?
+  fundedAt        DateTime?
+  closedAt        DateTime?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  draws           FintechDraw[]
+}
+
+model FintechDraw {
+  id           String      @id @default(cuid())
+  tenantId     String
+  loanId       String
+  amount       Float
+  status       String      @default("PENDING")
+  requestedAt  DateTime    @default(now())
+  approvedAt   DateTime?
+  fundedAt     DateTime?
+  loan         FintechLoan @relation(fields: [loanId], references: [id], onDelete: Cascade)
+}
+
+// ─── Ecommerce niche ─────────────────────────────────────────────────────────
+
+model EcommerceProduct {
+  id           String   @id @default(cuid())
+  tenantId     String
+  vendorId     String
+  name         String
+  description  String?
+  sku          String?
+  price        Float
+  comparePrice Float?
+  stock        Int      @default(0)
+  category     String?
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orderItems   EcommerceOrderItem[]
+
+  @@index([tenantId])
+  @@index([vendorId])
+}
+
+model EcommerceOrder {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String
+  vendorId        String
+  subtotal        Float
+  tax             Float    @default(0)
+  total           Float
+  status          String   @default("PENDING")
+  shippingLine1   String?
+  shippingCity    String?
+  shippingState   String?
+  shippingZip     String?
+  shippingCountry String?
+  trackingNumber  String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  items           EcommerceOrderItem[]
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([vendorId])
+}
+
+model EcommerceOrderItem {
+  id        String           @id @default(cuid())
+  orderId   String
+  productId String
+  name      String
+  qty       Int
+  price     Float
+  order     EcommerceOrder   @relation(fields: [orderId],   references: [id], onDelete: Cascade)
+  product   EcommerceProduct @relation(fields: [productId], references: [id])
+}

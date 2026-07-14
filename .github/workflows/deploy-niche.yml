@@ -1,0 +1,66 @@
+name: Deploy Niche
+
+on:
+  workflow_dispatch:
+    inputs:
+      niche:
+        description: "Niche to deploy (e.g. fintech, healthcare)"
+        required: true
+        type: choice
+        options:
+          - super-admin
+          - fintech
+          - healthcare
+          - voice-agent
+          - real-estate
+          - ecommerce
+          - hr
+          - education
+          - legal
+          - agency
+          - logistics
+      environment:
+        description: "Target environment"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build ${{ github.event.inputs.niche }}
+        run: pnpm turbo build --filter=@nexus/niche-${{ github.event.inputs.niche }}
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+
+      - name: Deploy to server via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /opt/nexus
+            git pull origin main
+            pnpm install --frozen-lockfile
+            pnpm turbo build --filter=@nexus/niche-${{ github.event.inputs.niche }}
+            pm2 restart nexus-${{ github.event.inputs.niche }} || pm2 start "pnpm --filter=@nexus/niche-${{ github.event.inputs.niche }} start" --name nexus-${{ github.event.inputs.niche }}

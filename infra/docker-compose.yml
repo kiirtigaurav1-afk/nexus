@@ -1,0 +1,60 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexus_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nexus_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    container_name: nexus_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend-nest:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.nest
+    container_name: nexus_nest
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/nexus_dev
+      JWT_SECRET: dev-jwt-secret
+      NODE_ENV: development
+      ENABLED_NICHES: fintech,healthcare,voice-agent
+    depends_on:
+      - postgres
+
+  backend-express:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.express
+    container_name: nexus_express
+    restart: unless-stopped
+    ports:
+      - "4100:4100"
+    environment:
+      MONGO_URL: mongodb://mongo:27017/nexus_dev
+      JWT_SECRET: dev-jwt-secret
+      NODE_ENV: development
+      ENABLED_NICHES: fintech
+    depends_on:
+      - mongo
+
+volumes:
+  postgres_data:
+  mongo_data:

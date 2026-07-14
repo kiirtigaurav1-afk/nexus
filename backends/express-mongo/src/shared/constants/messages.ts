@@ -1,0 +1,16 @@
+export const MSG = {
+  INVALID_CREDENTIALS: "Invalid email or password",
+  TOKEN_MISSING: "No authentication token provided",
+  TOKEN_INVALID: "Invalid or expired token",
+  UNAUTHORIZED: "Authentication required",
+  FORBIDDEN: "You do not have permission to perform this action",
+  ROLE_REQUIRED: (roles: string[]) => `Required role: ${roles.join(" or ")}`,
+  NOT_FOUND: (resource: string) => `${resource} not found`,
+  ALREADY_EXISTS: (resource: string) => `${resource} already exists`,
+  CREATED: (resource: string) => `${resource} created successfully`,
+  UPDATED: (resource: string) => `${resource} updated successfully`,
+  DELETED: (resource: string) => `${resource} deleted successfully`,
+  VALIDATION_FAILED: "Validation failed",
+  INTERNAL_ERROR: "Internal server error",
+  SEEDER_DISABLED: "Seeder is disabled in production",
+} as const;

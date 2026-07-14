@@ -1,0 +1,56 @@
+name: Deploy Backend
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: "Backend to deploy"
+        required: true
+        type: choice
+        options:
+          - nest-pg
+          - express-mongo
+      environment:
+        description: "Target environment"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build backend
+        run: pnpm turbo build --filter=@nexus/backend-${{ github.event.inputs.backend }}
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /opt/nexus
+            git pull origin main
+            pnpm install --frozen-lockfile
+            pnpm --filter=@nexus/backend-${{ github.event.inputs.backend }} db:migrate
+            pnpm turbo build --filter=@nexus/backend-${{ github.event.inputs.backend }}
+            pm2 restart nexus-backend-${{ github.event.inputs.backend }} || pm2 start "pnpm --filter=@nexus/backend-${{ github.event.inputs.backend }} start" --name nexus-backend-${{ github.event.inputs.backend }}
